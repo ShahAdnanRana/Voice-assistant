@@ -4,48 +4,80 @@ import datetime
 import pyttsx3
 import wikipedia
 import webbrowser
-from openai import audio
-import pyttsx3
-import pyaudio
+
+# Initialize pyttsx3 engine once
+engine = pyttsx3.init()
 
 def say(text):
-    engine=pyttsx3.init()
     engine.say(text)
     engine.runAndWait()
 
 def takeCommand():
-    r=sr.Recognizer()
+    r = sr.Recognizer()
     with sr.Microphone() as source:
-        audio=r.listen(source)
+        print("Listening...")
+        r.pause_threshold = 1
+        audio = r.listen(source)
+
         try:
-            query=r.recognize_google(audio,language='en-in')
-            print(query)
+            query = r.recognize_google(audio, language='en-in')
+            print(f"User said: {query}")
             return query
-        except Exception as e:
-            return "Sorry ! I can not understand"
+        except Exception:
+            return "Sorry! I cannot understand"
 
-strftime = datetime.datetime.now().strftime("%H:%M:%S")
+# Greet user
+say("Hello! I am your Voice Assistant. How can I help you?")
 
-say("hello I am Jarvis! how can I help you")
 while True:
-    print("Listening......!")
-    text=takeCommand()
-    sites=[['open google','https://www.google.com'],['open facebook','https://www.facebook.com'],['open youtube','https://www.youtube.com']]
+    text = takeCommand().lower()
 
-    for site in sites:
-        if site[0] in text.lower():
-            webbrowser.open(site[1])
-    if "open music " in text.lower():
-        os.startfile('output.mp3')
-    elif 'tell time' in text.lower():
+    # Website shortcuts
+    sites = {
+        'open google': 'https://www.google.com',
+        'open facebook': 'https://www.facebook.com',
+        'open youtube': 'https://www.youtube.com'
+    }
+
+    for command, link in sites.items():
+        if command in text:
+            say(f"Opening {command.replace('open ', '')}")
+            webbrowser.open(link)
+
+    # Play music
+    if "open music" in text:
+        if os.path.exists("output.mp3"):
+            os.startfile("output.mp3")
+        else:
+            say("Music file not found.")
+
+    # Tell time
+    elif "tell time" in text:
         strftime = datetime.datetime.now().strftime("%H:%M:%S")
-        say(f'SIR THE TIME IS{strftime}')
-    elif 'wikipedia' in query:
-        speak("Searching wikipedia")
-    elif 'open id'in text.lower():
-        os.system(f'open D:\\hello.txt')
-    elif text=='stop':
+        say(f"Sir, the time is {strftime}")
+
+    # Wikipedia search
+    elif "wikipedia" in text:
+        say("Searching Wikipedia...")
+        try:
+            query = text.replace("wikipedia", "")
+            result = wikipedia.summary(query, sentences=2)
+            say(result)
+        except:
+            say("Sorry, I couldn't fetch results from Wikipedia.")
+
+    # Open file
+    elif "open id" in text:
+        if os.path.exists("D:\\hello.txt"):
+            os.startfile("D:\\hello.txt")
+        else:
+            say("File not found.")
+
+    # Stop command
+    elif "stop" in text or "exit" in text or "quit" in text:
+        say("Goodbye! Have a nice day.")
         break
-    say(text)
 
-
+    # Repeat what user said
+    else:
+        say(text)
